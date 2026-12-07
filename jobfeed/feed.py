@@ -1,7 +1,12 @@
 """Tiny job feed for freshers. Read data/jobs.json, clean it, and filter it."""
 import json, re
 
-CITY_ALIASES = {"bangalore": "Bengaluru","Bangalore": "Bengaluru", "gurgaon": "Gurugram", "delhi": "New Delhi", "navi mumbai": "Mumbai"}
+CITY_ALIASES = {
+    "bangalore": "Bengaluru",
+    "gurgaon": "Gurugram",
+    "delhi": "New Delhi",
+    "navi mumbai": "Mumbai",
+}
 
 def load(path="data/jobs.json"):
     with open(path) as f:
@@ -9,7 +14,7 @@ def load(path="data/jobs.json"):
 
 def normalize_city(city):
     c = city.strip()
-    return CITY_ALIASES.get(c, c.title())
+    return CITY_ALIASES.get(c.casefold(), c.title())
 
 def min_years(experience):
     """Smallest number of years a post accepts. 'Fresher'/'Internship' = 0."""
@@ -31,7 +36,11 @@ def dedupe(jobs):
     """Remove the same post listed twice (same company + title + city)."""
     seen, out = set(), []
     for j in jobs:
-        k = (j["company"].lower(), j["title"].lower(), j["city"].lower())
+        k = (
+            j["company"].strip().casefold(),
+            j["title"].strip().casefold(),
+            normalize_city(j["city"]).casefold(),
+        )
         if k not in seen:
             seen.add(k)
             out.append(j)
@@ -44,7 +53,8 @@ def search(jobs, city=None, role_contains=None, fresher_only=True):
     if fresher_only:
         jobs = fresher_feed(jobs)
     if city:
-        jobs = [j for j in jobs if j["city"].lower() == city.lower()]
+        normalized_city = normalize_city(city).casefold()
+        jobs = [j for j in jobs if normalize_city(j["city"]).casefold() == normalized_city]
     if role_contains:
         jobs = [j for j in jobs if role_contains.lower() in j["title"].lower()]
     return jobs
